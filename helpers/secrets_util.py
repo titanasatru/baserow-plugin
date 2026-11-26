@@ -22,10 +22,21 @@ def save_connection_secret(name: str, field: str, value: str):
 
 
 def get_connection_secret(name: str, field: str) -> str:
-    """Read a secret value from the built-in secrets store."""
+    """Read a secret value from the built-in secrets store.
+
+    Tries the exact connection-name key first, then falls back to the base
+    BASEROW_<FIELD> key, so renamed connections still resolve their secrets.
+    """
     mgr = get_default_secrets_manager()
     secrets = mgr.load_secrets()
-    return secrets.get(_key_for(name, field), "")
+    exact = secrets.get(_key_for(name, field), "")
+    if exact:
+        return exact
+    # fallbacks: generic BASEROW_<FIELD> and legacy BASEROW_BASEROW_<FIELD>
+    return secrets.get(
+        f"BASEROW_{field.upper()}",
+        secrets.get(f"BASEROW_BASEROW_{field.upper()}", ""),
+    )
 
 
 def clear_connection_secret(name: str, field: str):

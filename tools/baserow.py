@@ -7,7 +7,7 @@ from usr.plugins.baserow.helpers.baserow_client import BaserowClient, BaserowErr
 class Baserow(Tool):
     """Baserow connection, database/table selection and row operations.
 
-    Mirrors the n8n Baserow node workflow:
+    Workflow:
       1. Configure one or more connections (API token or email/password login).
       2. Pick a database (application) -> table -> operation.
     """
@@ -50,6 +50,7 @@ class Baserow(Tool):
             "update_row": lambda: self._update_row(client, kwargs),
             "delete_row": lambda: self._delete_row(client, kwargs),
             "search_rows": lambda: self._search_rows(client, kwargs),
+            "upload_file": lambda: self._upload_file(client, kwargs),
         }
         if action not in handlers:
             return Response(message=f"Unknown action '{action}'. Known: {', '.join(handlers)}", break_loop=False)
@@ -190,3 +191,34 @@ class Baserow(Tool):
             return "Missing 'table_id' or 'search'."
         data = client.list_rows(int(table_id), search=search, size=int(kwargs.get("size", 50)))
         return json.dumps(data, indent=2)
+
+    def _upload_file(self, client, kwargs):
+        """Upload a local file to Baserow and optionally attach it to a row field.
+
+        Required: `file_path` (absolute path).
+        Optional: `table_id`, `row_id`, `field_id` to attach the uploaded file
+        to a file field on a specific row.
+        """
+        file_path = kwargs.get("file_path")
+        if not file_path:
+            return "Missing 'file_path' (absolute path to the file)."
+        try:
+            file_obj = client.upload_file(file_path)
+        except BaserowError as e:
+            return f"Upload failed: {e}"
+
+        table_id = kwargs.get("table_id")
+        row_id = kwargs.get("row_id")
+        field_id = kwargs.get("field_id")
+        if table_id is not None and row_id is not None and field_id is not None:
+            try:
+                updated = client.attach_file(int(table_id), int(row_id), int(field_id), file_obj)
+                return json.dumps({
+                    "uploaded": file_obj,
+                    "attached": True,
+                    "field": f"field_{field_id}",
+                    "field_count": len(updated.get(f"field_{field_id}") or []),
+                }, indent=2, default=str)
+            except BaserowError as e:
+                return json.dumps({"uploaded": file_obj, "attached": False, "error": str(e)}, indent=2, default=str)
+        return json.dumps({"uploaded": file_obj, "attached": False}, indent=2, default=str)

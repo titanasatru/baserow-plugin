@@ -1,5 +1,5 @@
 ### baserow:
-Baserow (no-code database) integration. Mirrors the n8n Baserow node flow: manage connections (login/token), select a database and table, then run row operations.
+Baserow (no-code database) integration. Manage connections (login/token), select a database and table, then run row operations, search rows, or upload/attach files.
 
 #### Actions
 

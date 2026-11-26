@@ -13,9 +13,12 @@ Endpoint reference (public Baserow API):
 """
 
 import json
+import mimetypes
+import os
 import urllib.error
 import urllib.request
 from urllib.parse import urlencode, urljoin
+from uuid import uuid4
 
 
 class BaserowError(Exception):
@@ -129,3 +132,55 @@ class BaserowClient:
     def delete_row(self, table_id: int, row_id: int) -> bool:
         self._request("DELETE", f"/api/database/rows/table/{table_id}/{row_id}/")
         return True
+
+    # ---- File upload ---------------------------------------------------------
+    def upload_file(self, file_path: str) -> dict:
+        """Upload a file to Baserow and return the file object for attachment.
+
+        Uses the multipart endpoint `/api/user-files/upload-file/`.
+        The returned `name` (hashed) must be used when attaching to a file field.
+        """
+        if not os.path.isfile(file_path):
+            raise BaserowError(f"File not found: {file_path}")
+
+        filename = os.path.basename(file_path)
+        mime = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        boundary = f"----A0Boundary{uuid4().hex}"
+
+        with open(file_path, "rb") as f:
+            file_bytes = f.read()
+
+        body = bytearray()
+        body += f"--{boundary}\r\n".encode()
+        body += f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'.encode()
+        body += f"Content-Type: {mime}\r\n\r\n".encode()
+        body += file_bytes
+        body += b"\r\n"
+        body += f"--{boundary}--\r\n".encode()
+
+        url = self.base_url.rstrip("/") + "/api/user-files/upload-file/"
+        req = urllib.request.Request(url, data=bytes(body), method="POST")
+        req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
+        req.add_header("Accept", "application/json")
+        for k, v in self._headers().items():
+            req.add_header(k, v)
+
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            detail = ""
+            try:
+                detail = e.read().decode("utf-8")
+            except Exception:
+                pass
+            raise BaserowError(f"Upload failed: HTTP {e.code}: {detail[:500]}") from e
+        except urllib.error.URLError as e:
+            raise BaserowError(f"Cannot reach {url}: {e.reason}") from e
+
+    def attach_file(self, table_id: int, row_id: int, field_id: int, file_obj: dict) -> dict:
+        """Attach an uploaded file object to a file field on a row."""
+        row = self.get_row(table_id, row_id)
+        existing = row.get(f"field_{field_id}") or []
+        return self.update_row(table_id, row_id, {f"field_{field_id}": existing + [file_obj]})
+
