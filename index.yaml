@@ -1,0 +1,10 @@
+title: Baserow
+description: Baserow database integration for Agent Zero. Manage connections (API token or email/password), list databases and tables, run row CRUD/list/search operations, and upload/attach files from chat or the settings UI.
+github: https://personalg-git-backup.capy.aitomatey.com/a0/baserow-plugin
+tags:
+  - database
+  - tools
+  - automation
+  - crm
+screenshots:
+  - https://personalg-git-backup.capy.aitomatey.com/a0/baserow-plugin/raw/branch/main/webui/thumbnail.png
