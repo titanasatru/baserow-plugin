@@ -1,0 +1,7 @@
+name: baserow
+title: Baserow
+description: Baserow database connection and operations tool, modeled after the n8n Baserow node. Supports token or email/password login, database and table selection, and row CRUD/list/search operations.
+version: 1.0.0
+settings_sections: [agent]
+per_project_config: false
+per_agent_config: false

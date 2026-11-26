@@ -1,0 +1,89 @@
+<html>
+<head>
+  <title>Baserow</title>
+  <script type="module" src="/usr/plugins/baserow/webui/baserow-config-store.js"></script>
+</head>
+<body>
+  <div x-data>
+    <template x-if="$store.baserowConfig">
+      <div x-init="$store.baserowConfig.load(config)" x-destroy="$store.baserowConfig.cleanup()">
+        <div class="section-title">Baserow</div>
+        <div class="section-description">
+          Manage Baserow connections (same flow as the n8n Baserow node): add a named connection by
+          API token or email/password login, then pick a database/table and run operations.
+        </div>
+
+        <button class="btn btn-field" @click="$store.baserowConfig.addConnection()">
+          Add connection
+        </button>
+
+        <template x-for="(conn, idx) in config.connections" :key="idx">
+          <div class="field" style="border:1px solid var(--color-border); border-radius:8px; padding:0.75rem; margin-top:0.5rem;">
+            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+              <input type="text" x-model="conn.name" placeholder="Connection name" style="flex:1; min-width:120px;" />
+              <input type="text" x-model="conn.base_url" placeholder="https://baserow.example.com" style="flex:2; min-width:200px;" />
+              <span x-show="conn.has_secret" style="font-size:0.8em; color:#22c55e; font-weight:600; padding:0.15rem 0.5rem; border:1px solid rgba(34,197,94,0.4); border-radius:999px; background:rgba(34,197,94,0.1); white-space:nowrap;">
+                ✓ Credentials stored
+              </span>
+              <span x-show="!conn.has_secret && conn.name" style="font-size:0.8em; color:#f59e0b; font-weight:600; padding:0.15rem 0.5rem; border:1px solid rgba(245,158,11,0.4); border-radius:999px; background:rgba(245,158,11,0.1); white-space:nowrap;">
+                ⚠ No credentials yet
+              </span>
+              <button class="btn btn-field" @click="$store.baserowConfig.testConnection(conn)" :disabled="conn.testing">
+                <span x-text="conn.testing ? 'Testing…' : 'Test'"></span>
+              </button>
+              <button class="btn btn-field delete" @click="$store.baserowConfig.removeConnection(idx)">Remove</button>
+            </div>
+
+            <div style="margin-top:0.5rem;">
+              <div style="display:flex; gap:0.5rem; align-items:center; margin-bottom:0.5rem;">
+                <label style="font-size:0.85em; font-weight:600;">Authentication</label>
+                <select x-model="conn.auth_type" style="flex:1; max-width:180px;">
+                  <option value="token">API Token</option>
+                  <option value="password">Email / Password</option>
+                </select>
+              </div>
+
+              <template x-if="conn.auth_type === 'token'">
+                <div class="field">
+                  <label class="field-label">
+                    <div class="field-title">API token</div>
+                    <div class="field-description">Paste your Baserow API token (workspace or database-scoped).</div>
+                  </label>
+                  <div class="field-control">
+                    <input type="password" x-model="conn.token" placeholder="Enter API token" />
+                  </div>
+                </div>
+              </template>
+
+              <template x-if="conn.auth_type === 'password'">
+                <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                  <div class="field">
+                    <label class="field-label">
+                      <div class="field-title">username / Email</div>
+                      <div class="field-description">Your Baserow login email.</div>
+                    </label>
+                    <div class="field-control">
+                      <input type="email" x-model="conn.email" placeholder="you@example.com" autocomplete="username" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label">
+                      <div class="field-title">Password</div>
+                      <div class="field-description">Your Baserow account password.</div>
+                    </label>
+                    <div class="field-control">
+                      <input type="password" x-model="conn.password" placeholder="Enter password" autocomplete="current-password" />
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+
+            <div x-show="conn.statusText" style="margin-top:0.4rem; font-size:0.85em;" x-text="conn.statusText"></div>
+          </div>
+        </template>
+      </div>
+    </template>
+  </div>
+</body>
+</html>
